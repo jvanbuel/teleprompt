@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use base64::Engine;
 use serde_json::{json, Value};
 use teleprompt_core::sync::lock;
-use teleprompt_voice::{with_causes, Pcm, VoiceError, WordTiming};
+use teleprompt_voice::{with_causes, Pcm, VoiceError, VoiceSample, WordTiming};
 
 use super::config::ElevenLabsConfig;
 
@@ -117,6 +117,42 @@ impl Client {
             .collect();
         *lock(&self.voices) = Some(listed.clone());
         Ok(listed)
+    }
+
+    /// A voice cloned from `samples`, all in one upload, named `name`: its
+    /// id. A name the account already has is refused before anything is
+    /// uploaded, since a voice is found by its name.
+    pub async fn add_voice(
+        &self,
+        name: &str,
+        samples: &[VoiceSample],
+    ) -> Result<String, VoiceError> {
+        if let Some(v) = self
+            .voices()
+            .await?
+            .iter()
+            .find(|v| v.name.eq_ignore_ascii_case(name))
+        {
+            return Err(self.fail(&format!(
+                "already has a voice named `{}`: choose another name",
+                v.name
+            )));
+        }
+        let mut form = reqwest::multipart::Form::new().text("name", name.to_string());
+        for sample in samples {
+            let part = reqwest::multipart::Part::bytes(sample.wav.clone())
+                .file_name(sample.file.clone())
+                .mime_str("audio/wav")
+                .map_err(|e| self.fail(&e.to_string()))?;
+            form = form.part("files", part);
+        }
+        let url = format!("{}/v1/voices/add", self.cfg.base_url);
+        let answer = self.send(self.http.post(&url).multipart(form)).await?;
+        *lock(&self.voices) = None;
+        answer["voice_id"]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| self.fail("made a voice but gave no `voice_id` for it"))
     }
 
     async fn send(&self, request: reqwest::RequestBuilder) -> Result<Value, VoiceError> {

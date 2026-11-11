@@ -169,7 +169,7 @@ reading the manifest it just published.
 | `teleprompt-script` | the script language and the project file: `config` (`teleprompt.toml` and every layer over it, merged into one `Config`), the AST and parser, ids checked, a `Program` resolved against the config, lints, edits written back into the source, and the translation sidecar |
 | `teleprompt-scene` | what a scene plugin implements, in one crate: the scene contract (`SceneCompiler`, how a block compiles into shots offline, the mock scene), the `CaptureBackend` and `Recorder` contracts, `ScenePlugin` (the three under one name) and `ScenePlugins`, the catalogue of a build's scene plugins (each by name, which are shipped, what each needs, which can record), the mock scene plugin, the protocol for a plugin as a program, helpers for running a plugin's tools, and `record_session`, which records an author at work with a plugin's tool and the microphone beside it (ffmpeg), until the tool finishes or SIGTERM ends it. Every scene plugin depends on it alone, and the compiler uses only its contract |
 | `teleprompt-voice` | the voice contract, `VoiceBackend`, which takes OpenAI's speech request; PCM and WAV; the duration estimator, the catalogue of voices a build ships and the backends a project's settings make of them (`catalogue`, `backends`), stretching a line to fit, the author's takes, the content-addressed voice cache, and the `null` voice: silence at the estimated length. Every voice teleprompt ships depends on it and core alone |
-| `teleprompt-voices` | the voices teleprompt ships, a module each: `openai`, HTTP against any server that speaks OpenAI's speech API (`kokoro` and `openai` are its presets, and any other `[backends.<name>]` is a server under that name); `voicebox`, a voice cloned from the author's takes or designed from a description; `elevenlabs`, premade or the account's own voices, with each word's timing; `gemini`, Google's Gemini TTS, delivery instructions sent beside the words |
+| `teleprompt-voices` | the voices teleprompt ships, a module each: `openai`, HTTP against any server that speaks OpenAI's speech API (`kokoro` and `openai` are its presets, and any other `[backends.<name>]` is a server under that name); `voicebox`, a voice cloned from the author's takes or designed from a description; `elevenlabs`, premade or the account's own voices, one cloned from the author's takes, with each word's timing; `gemini`, Google's Gemini TTS, delivery instructions sent beside the words |
 | `teleprompt-pipeline` | a script to its timeline and manifest: `schedule` (policies, the scheduler, `Timeline`, diff; pure) and `compile`, where the others meet: it walks a `Program`, drives voice and scene, emits items, and builds the manifest. It plans: it reads each line's length from the voice cache or a take, and never encodes audio |
 | `teleprompt-manifest` | the manifest's types and its diff: what a renderer reads, without depending on how it was compiled |
 | `teleprompt-listen` | following a reader through a script: aligns what a speech recognizer hears against the script's words, and fires cues as the reader reaches them; no dependencies. Its opt-in `sherpa` feature adds the recognizer, a streaming sherpa-onnx model, and the offline models drafts are made with; without it the default build stays offline |
@@ -249,8 +249,8 @@ of the author's, built by the OpenAI-compatible backend: a speech server is
 configured, not written; one whose settings make no server is an error.
 `dub` checks a script's voices against `voices()` before synthesizing,
 where a voice lists them; `setup` prints `probe()`, within five seconds,
-for a voice with an `address()`; `voice clone` asks each voice in turn
-until one does not answer `Unsupported`.
+for a voice with an `address()`; `voice clone` asks the project's
+`voice.backend`, Voicebox when it names none.
 
 The trait does not return a duration separately. The audio's length is the
 duration, so a backend cannot report a length its samples do not have.
@@ -990,8 +990,8 @@ a video needs comes in three tiers.
 
 Named here so the rest of this document is not read as covering them:
 
-- **Cloning with Gemini.** `voice clone` makes a Voicebox voice from the
-  author's takes. Google's Voices API replicates a voice too, but only with
+- **Cloning with Gemini.** `voice clone` makes a Voicebox or ElevenLabs voice
+  from the author's takes. Google's Voices API replicates a voice too, but only with
   a recording of its owner reading a consent statement, which teleprompt
   does not collect; a voice made there is named by its id.
 - **Recording and scene inputs over the protocol.** A plugin program can

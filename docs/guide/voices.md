@@ -238,6 +238,17 @@ instructions beside the words, so `voice.instruct` must stay unset for
 it rather than be quietly dropped. The model, seed and voice settings are
 in the cache key.
 
+### Your own voice
+
+With `backend = "elevenlabs"` in `[voice]`, `teleprompt voice clone Jan`
+makes an Instant Voice Clone of you from your takes, the same longest six
+that [Voicebox](#your-own-voice-voicebox) gets, and prints the settings
+that speak in it. ElevenLabs hears the language in the recordings and
+takes no transcript. The key needs the *Voices* write permission, and
+cloning needs a paid plan. A voice made on the ElevenLabs site works the
+same way: name it in `voice.voice`. **Clone only your own voice, or one
+you have permission to use.**
+
 ## Gemini TTS
 
 `gemini` speaks with Google's Gemini 3.8 TTS models, which run at Google:

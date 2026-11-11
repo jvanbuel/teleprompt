@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use teleprompt_voice::{
-    async_trait, Provider, SynthRequest, Synthesized, VoiceBackend, VoiceError,
+    async_trait, ClonedVoice, Provider, SynthRequest, Synthesized, VoiceBackend, VoiceError,
+    VoiceSample,
 };
 
 use super::client::Client;
@@ -130,5 +131,20 @@ impl VoiceBackend for ElevenLabsVoice {
             listed.len(),
             self.version
         ))
+    }
+
+    /// An Instant Voice Clone named `name`, from `samples`. ElevenLabs
+    /// hears the language in the recordings and takes no transcript.
+    async fn clone_voice(
+        &self,
+        name: &str,
+        _language: &str,
+        samples: &[VoiceSample],
+    ) -> Result<ClonedVoice, VoiceError> {
+        let id = self.client.add_voice(name, samples).await?;
+        Ok(ClonedVoice {
+            name: name.to_string(),
+            id,
+        })
     }
 }
