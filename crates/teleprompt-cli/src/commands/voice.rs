@@ -1,5 +1,6 @@
 //! `teleprompt voice clone`: a voice from the author's own takes, made by
-//! a backend that clones voices (Voicebox, in this build),
+//! the project's `voice.backend` (Voicebox when it names none), which must
+//! clone voices: Voicebox and ElevenLabs do,
 //! so the lines not recorded are spoken in the voice of those that are.
 //! Each take goes with the words it says, which cloning needs to be
 //! faithful; the takes are clean recordings of known text, which is what
@@ -72,9 +73,15 @@ pub async fn run_clone(
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
-    let (backend, profile) = project
+    let backend = project
+        .config
+        .voice
+        .as_ref()
+        .and_then(|v| v.backend.clone())
+        .unwrap_or_else(|| "voicebox".to_string());
+    let profile = project
         .backends()
-        .clone_voice(name, language, &samples)
+        .clone_voice(&backend, name, language, &samples)
         .await?;
     Ok(CloneReport {
         backend,

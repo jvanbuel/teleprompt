@@ -116,35 +116,19 @@ impl Backends {
         self.registry.get(id).map_or(1, |b| b.concurrency())
     }
 
-    /// A voice named `name`, cloned from `samples` by the first backend
-    /// that clones voices, and which one; why not, when none here does.
+    /// A voice named `name`, cloned from `samples` by the backend `id`.
     pub async fn clone_voice(
         &self,
+        id: &str,
         name: &str,
         language: &str,
         samples: &[VoiceSample],
-    ) -> Result<(String, ClonedVoice), String> {
-        for id in self.registry.available() {
-            let Some(backend) = self.registry.get(id) else {
-                continue;
-            };
-            match backend.clone_voice(name, language, samples).await {
-                Err(crate::VoiceError::Unsupported { .. }) => continue,
-                cloned => {
-                    return cloned
-                        .map(|c| (id.to_string(), c))
-                        .map_err(|e| e.to_string())
-                }
-            }
-        }
-        let mut why = "no voice backend here clones a voice".to_string();
-        for (id, problem) in &self.unusable {
-            why.push_str(&format!(
-                "; `[backends.{id}]` in {} does not validate: {problem}",
-                self.config_file
-            ));
-        }
-        Err(why)
+    ) -> Result<ClonedVoice, String> {
+        let backend = self.resolve(id).map_err(|d| d.message)?;
+        backend
+            .clone_voice(name, language, samples)
+            .await
+            .map_err(|e| e.to_string())
     }
 
     /// The backend `id` names, or a diagnostic saying why not.
