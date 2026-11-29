@@ -306,8 +306,9 @@ fifteen-second one alike.
 A composition draws the same frames whatever came before it, so shots
 don't chain: editing one paragraph re-renders one shot. The capture key
 also covers what the bundler reads (the entry's directory, `public/`,
-`package.json`, `package-lock.json` and `remotion.config.ts`), so editing
-a component re-renders the scene. It doesn't follow the import graph, so
+`package.json`, the lockfile of npm, yarn, pnpm or bun, and
+`remotion.config.ts`, `.js` or `.mjs`), so editing a component or
+upgrading a package re-renders the scene. It doesn't follow the import graph, so
 changing one component re-renders shots that never used it.
 
 Remotion downloads a headless Chrome on first render unless `browser` or

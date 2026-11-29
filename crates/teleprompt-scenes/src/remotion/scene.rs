@@ -121,9 +121,13 @@ impl SceneCompiler for RemotionScene {
 
     /// What Remotion's bundler reads, by Remotion's own layout: the
     /// directory holding the entry point, `public/` for `staticFile`, the
-    /// package manifests that pin its dependencies, and its config. Not
-    /// the whole project, which defaults to `.` and would be the whole
-    /// repository.
+    /// package manifest and whichever package manager's lockfile pins its
+    /// dependencies, and its config in any spelling. Not the whole project,
+    /// which defaults to `.` and would be the whole repository.
+    ///
+    /// Every lockfile is named because an upgrade can leave `package.json`
+    /// as it was and move only the lockfile; one the project lacks is not
+    /// read and leaves the key as it was.
     fn inputs(&self, scene: &SceneConfig) -> Vec<PathBuf> {
         let crate::remotion::Settings { project, entry } = crate::remotion::Settings::of(scene);
         let entry = project.join(entry);
@@ -133,7 +137,14 @@ impl SceneCompiler for RemotionScene {
                 "public",
                 "package.json",
                 "package-lock.json",
+                "npm-shrinkwrap.json",
+                "yarn.lock",
+                "pnpm-lock.yaml",
+                "bun.lock",
+                "bun.lockb",
                 "remotion.config.ts",
+                "remotion.config.js",
+                "remotion.config.mjs",
             ]
             .iter()
             .map(|p| project.join(p)),

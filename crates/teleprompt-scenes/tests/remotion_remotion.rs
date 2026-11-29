@@ -128,7 +128,14 @@ fn the_inputs_are_what_the_bundler_reads() {
             "motion/public",
             "motion/package.json",
             "motion/package-lock.json",
+            "motion/npm-shrinkwrap.json",
+            "motion/yarn.lock",
+            "motion/pnpm-lock.yaml",
+            "motion/bun.lock",
+            "motion/bun.lockb",
             "motion/remotion.config.ts",
+            "motion/remotion.config.js",
+            "motion/remotion.config.mjs",
         ]
     );
 }
